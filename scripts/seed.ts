@@ -1,4 +1,6 @@
 /* Données initiales (organisateur : POPTEY CLICHY, source societe.com / RNE, vérifié le 03/12/2026) et lots de démonstration : réglages, comptes admin/personnel, campagne active avec lots modifiables. */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Client } from "pg";
 import bcrypt from "bcryptjs";
 
@@ -37,40 +39,56 @@ async function main() {
     return;
   }
 
+  // Campagne « La Roue Poptey » : réserve de 1 000 résultats dont 280 gagnants (règlement fourni par Poptey).
+  // Les dates sont provisoires (ouverte maintenant, pour 60 jours) : à régler dans l'administration.
+  const rulesText = readFileSync(join(process.cwd(), "db", "seed", "reglement-la-roue-poptey.txt"), "utf8");
   const c = await client.query<{ id: string }>(
     `INSERT INTO campaigns (name, status, starts_at, ends_at, entry_mode, prize_validity_days, redemption_conditions,
-       organizer_name, organizer_address, organizer_registration, participation_conditions, draw_terms, redemption_terms)
-     VALUES ($1, 'active', now() - interval '1 hour', now() + interval '60 days', 'direct', 30, $2, $3, $4, $5, $6, $7, $8)
+       organizer_name, organizer_address, organizer_registration, participation_conditions, draw_terms, redemption_terms,
+       draw_mode, max_plays, rules_text)
+     VALUES ($1, 'active', now() - interval '1 hour', now() + interval '60 days', 'direct', 30, $2, $3, $4, $5, $6, $7, $8,
+       'pool', 1000, $9)
      RETURNING id`,
     [
-      "Roue Poptey (démo)",
-      "Lot à retirer au comptoir de Poptey Brunch, sur présentation de ce code ou du QR code, avant la date indiquée. Une boisson ou un produit offert par gain, non échangeable, non remboursable, non cumulable.",
+      "La Roue Poptey",
+      "À présenter au comptoir de Poptey Brunch, 2 rue des Apennins (angle du 118 avenue de Clichy), 75017 Paris, pendant les horaires d’ouverture, avant la date indiquée. Code utilisable une seule fois. Boisson, cookie, brioche perdue et formule brunch remis gratuitement, sans achat. Gains non convertibles en espèces.",
       "POPTEY CLICHY, SARL au capital de 800 €, représentée par son gérant, Ouissem Satouri",
-      "Siège social : 2 rue des Apennins, 75017 Paris. Établissement : Poptey Brunch, 118 avenue de Clichy, 75017 Paris",
+      "2 rue des Apennins, 75017 Paris (restaurant Poptey Brunch, à l’angle du 118 avenue de Clichy)",
       "RCS Paris 938 431 814 – SIRET 938 431 814 00012 – TVA FR46938431814",
-      "Jeu gratuit et sans obligation d’achat, ouvert à toute personne physique se rendant chez Poptey Brunch (118 avenue de Clichy, 75017 Paris) ou accédant à la page du jeu. Les mineurs participent sous la responsabilité de leur représentant légal. La participation est indépendante du dépôt d’un avis en ligne et de son contenu.",
-      "Chaque participation donne lieu à un tirage instantané réalisé par le serveur. Les chances de gain dépendent des poids attribués à chaque lot et des stocks restants.",
-      "Les lots sont à retirer exclusivement au comptoir de Poptey Brunch, aux heures d’ouverture, sur présentation du code de retrait. Aucun envoi postal.",
+      "Jeu gratuit et sans obligation d’achat, ouvert à toute personne physique âgée de 18 ans ou plus. Une participation par navigateur.",
+      "Réserve de 1 000 résultats ; à chaque participation, tirage au sort d’un des résultats restants.",
+      "Au comptoir de Poptey Brunch, 2 rue des Apennins (angle du 118 avenue de Clichy), 75017 Paris, dans les 30 jours.",
+      rulesText,
     ],
   );
   const cid = c.rows[0].id;
   const prizes = [
-    { name: "Un café offert", stock: 30, weight: 15, color: "#FFC83D", order: 1 },
-    { name: "Un cookie offert", stock: 20, weight: 10, color: "#FF8FB1", order: 2 },
-    { name: "Une brioche perdue offerte", stock: 5, weight: 3, color: "#8EE3C8", order: 3 },
+    { name: "Une boisson au choix", description: "Parmi les boissons de la carte à 7,50 € TTC ou moins. Retrait gratuit, sans achat.", stock: 100, color: "#FFC83D" },
+    { name: "Un cookie", description: "Retrait gratuit, sans achat.", stock: 50, color: "#FF8FB1" },
+    { name: "Une brioche perdue", description: "Retrait gratuit, sans achat.", stock: 20, color: "#8EE3C8" },
+    {
+      name: "Un bon de réduction de 10 %",
+      description: "Sur l’addition, pour une consommation sur place : produits à la carte, hors formules et promotions en cours. Non cumulable.",
+      stock: 100,
+      color: "#B9A7FF",
+    },
+    { name: "Une formule brunch", description: "Retrait gratuit, sans achat.", stock: 10, color: "#FF9F5A" },
   ];
+  let order = 1;
   for (const p of prizes) {
+    // Poids = quantité : utile seulement si l'on repasse en mode « poids »
     await client.query(
-      `INSERT INTO prizes (campaign_id, name, stock_initial, stock_remaining, weight, color, sort_order)
-       VALUES ($1, $2, $3, $3, $4, $5, $6)`,
-      [cid, p.name, p.stock, p.weight, p.color, p.order],
+      `INSERT INTO prizes (campaign_id, name, description, stock_initial, stock_remaining, weight, color, sort_order)
+       VALUES ($1, $2, $3, $4, $4, $4, $5, $6)`,
+      [cid, p.name, p.description, p.stock, p.color, order++],
     );
   }
   await client.query(
-    `INSERT INTO prizes (campaign_id, name, is_losing, weight, color, sort_order) VALUES ($1, 'Pas gagné cette fois', true, 72, '#F3E9DD', 999)`,
+    `INSERT INTO prizes (campaign_id, name, is_losing, stock_initial, stock_remaining, weight, color, sort_order)
+     VALUES ($1, 'Pas gagné cette fois', true, 720, 720, 720, '#F3E9DD', 999)`,
     [cid],
   );
-  console.log("Campagne de démonstration « Roue Poptey (démo) » créée et active.");
+  console.log("Campagne « La Roue Poptey » créée (réserve de 1 000 résultats, dates provisoires à régler).");
   await client.end();
 }
 

@@ -294,7 +294,7 @@ export function Wheel({ segments: initialSegments, entryMode, initialPlay, previ
 
       {entryMode === "direct" && !result && (
         <button className="btn btn-accent" type="button" onClick={() => void spin()} disabled={!canSpin} data-testid="spin">
-          {phase === "pending" ? "Tirage en cours…" : phase === "spinning" ? "La roue tourne…" : "Lancer la roue"}
+          {phase === "pending" ? "Tirage en cours…" : phase === "spinning" ? "La roue tourne…" : "Tourner la roue"}
         </button>
       )}
 

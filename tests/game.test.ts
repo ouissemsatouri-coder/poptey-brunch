@@ -229,3 +229,45 @@ describe("fuseau Europe/Paris", () => {
     expect(dateToParisInput(new Date("2026-07-14T08:00:00Z"))).toBe("2026-07-14T10:00");
   });
 });
+
+describe("mode réserve (nombre fixe de résultats)", () => {
+  it("les probabilités suivent les exemplaires restants, perdants compris", () => {
+    const outcomes: Outcome[] = [
+      { id: "a", name: "A", weight: 1, isLosing: false, stockRemaining: 28, active: true },
+      { id: "l", name: "Perdu", weight: 999, isLosing: true, stockRemaining: 72, active: true },
+    ];
+    const p = effectiveProbabilities(outcomes, "pool");
+    expect(p.get("a")).toBeCloseTo(0.28);
+    expect(p.get("l")).toBeCloseTo(0.72);
+  });
+
+  it("distribue exactement la réserve puis ferme le jeu (sans remise)", async () => {
+    const c = await makeCampaign({
+      drawMode: "pool",
+      prizes: [
+        { name: "Boisson", stock: 3, weight: 0 },
+        { name: "Cookie", stock: 2, weight: 0 },
+      ],
+      losingStock: 5,
+      losingWeight: 0,
+    });
+    const results = await Promise.all(Array.from({ length: 10 }, () => playWheel({ browserToken: tok() })));
+    const counts: Record<string, number> = {};
+    for (const r of results) counts[r.play.prizeName] = (counts[r.play.prizeName] ?? 0) + 1;
+    expect(counts).toEqual({ Boisson: 3, Cookie: 2, "Pas gagné cette fois": 5 });
+    const left = await queryOne<{ n: string }>("SELECT sum(stock_remaining) AS n FROM prizes WHERE campaign_id = $1", [c.id]);
+    expect(Number(left!.n)).toBe(0);
+    await expect(playWheel({ browserToken: tok() })).rejects.toMatchObject({ code: "closed" });
+  });
+
+  it("le plafond de participations ferme le jeu, mais un joueur retrouve son résultat", async () => {
+    await makeCampaign({ drawMode: "pool", prizes: [{ name: "Boisson", stock: 50, weight: 0 }], losingStock: 50, maxPlays: 2 });
+    const t = tok();
+    const first = await playWheel({ browserToken: t });
+    await playWheel({ browserToken: tok() });
+    await expect(playWheel({ browserToken: tok() })).rejects.toMatchObject({ code: "closed" });
+    const again = await playWheel({ browserToken: t });
+    expect(again.resumed).toBe(true);
+    expect(again.play.id).toBe(first.play.id);
+  });
+});

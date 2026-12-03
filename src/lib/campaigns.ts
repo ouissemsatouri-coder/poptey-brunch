@@ -19,6 +19,9 @@ export type Campaign = {
   draw_terms: string;
   redemption_terms: string;
   rules_extra: string;
+  draw_mode: "weights" | "pool";
+  max_plays: number | null;
+  rules_text: string;
   created_at: Date;
 };
 
@@ -57,7 +60,7 @@ export function campaignState(c: Pick<Campaign, "status" | "starts_at" | "ends_a
 
 const CAMPAIGN_COLS = `id, name, status, starts_at, ends_at, entry_mode, prize_validity_days, redemption_conditions,
   organizer_name, organizer_address, organizer_registration, participation_conditions, draw_terms,
-  redemption_terms, rules_extra, created_at`;
+  redemption_terms, rules_extra, draw_mode, max_plays, rules_text, created_at`;
 
 export async function getCampaign(id: string): Promise<Campaign | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
@@ -114,30 +117,42 @@ export function toOutcome(p: Prize): Outcome {
 }
 
 /** Segments affichés sur la roue : lots encore disponibles + résultat perdant. */
-export function wheelSegments(prizes: Prize[]) {
+export function wheelSegments(prizes: Prize[], mode: Campaign["draw_mode"] = "weights") {
   return prizes
-    .filter((p) => p.active && (p.is_losing || (p.stock_remaining ?? 0) > 0))
+    .filter((p) => p.active && ((p.is_losing && (mode === "weights" || (p.stock_remaining ?? 0) > 0)) || (!p.is_losing && (p.stock_remaining ?? 0) > 0)))
     .map((p) => ({ id: p.id, name: p.name, color: p.color, isLosing: p.is_losing }));
+}
+
+/** Champs du règlement et de la campagne à compléter avant activation. */
+/** Repères « [à compléter] » restant dans le règlement en texte libre. */
+export function rulesPlaceholders(text: string): string[] {
+  return [...new Set(text.match(/\[[^\]\n]{2,80}\]/g) ?? [])];
 }
 
 /** Champs du règlement et de la campagne à compléter avant activation. */
 export function missingForActivation(c: Campaign, prizes: Prize[]): string[] {
   const missing: string[] = [];
   if (!c.name.trim()) missing.push("Nom de la campagne");
-  if (!c.organizer_name.trim()) missing.push("Règlement : identité de l'organisateur (raison sociale)");
-  if (!c.organizer_address.trim()) missing.push("Règlement : adresse de l'organisateur");
-  if (!c.organizer_registration.trim()) missing.push("Règlement : immatriculation (SIRET / RCS)");
-  if (!c.participation_conditions.trim()) missing.push("Règlement : conditions de participation");
-  if (!c.draw_terms.trim()) missing.push("Règlement : modalités de tirage");
-  if (!c.redemption_terms.trim()) missing.push("Règlement : modalités de retrait des lots");
+  if (c.rules_text.trim()) {
+    for (const ph of rulesPlaceholders(c.rules_text)) missing.push(`Règlement : remplacer ${ph}`);
+  } else {
+    if (!c.organizer_name.trim()) missing.push("Règlement : identité de l'organisateur (raison sociale)");
+    if (!c.organizer_address.trim()) missing.push("Règlement : adresse de l'organisateur");
+    if (!c.organizer_registration.trim()) missing.push("Règlement : immatriculation (SIRET / RCS)");
+    if (!c.participation_conditions.trim()) missing.push("Règlement : conditions de participation");
+    if (!c.draw_terms.trim()) missing.push("Règlement : modalités de tirage");
+    if (!c.redemption_terms.trim()) missing.push("Règlement : modalités de retrait des lots");
+  }
   if (!c.redemption_conditions.trim()) missing.push("Conditions de retrait affichées au gagnant");
   if (new Date(c.ends_at) <= new Date()) missing.push("Dates : la date de fin est déjà passée");
   const losing = prizes.find((p) => p.is_losing);
   if (!losing) missing.push("Résultat « Pas gagné cette fois » manquant");
+  else if (c.draw_mode === "pool" && losing.stock_remaining === null)
+    missing.push("Mode réserve : indiquez le nombre de résultats « Pas gagné cette fois »");
   const realPrizes = prizes.filter((p) => !p.is_losing && p.active);
   if (realPrizes.length === 0) missing.push("Lots : au moins un lot actif");
-  else if (!realPrizes.some((p) => (p.stock_remaining ?? 0) > 0 && p.weight > 0))
-    missing.push("Lots : au moins un lot avec du stock et un poids > 0");
+  else if (!realPrizes.some((p) => (p.stock_remaining ?? 0) > 0 && (c.draw_mode === "pool" || p.weight > 0)))
+    missing.push("Lots : au moins un lot avec du stock" + (c.draw_mode === "pool" ? "" : " et un poids > 0"));
   return missing;
 }
 
@@ -162,3 +177,26 @@ export function closedMessage(state: CampaignState | null, c: Campaign | null): 
       return "Aucun jeu n'est ouvert en ce moment.";
   }
 }
+
+/**
+ * Le jeu se termine avant sa date de fin si le plafond de participations est atteint
+ * ou, en mode réserve, s'il ne reste plus aucun résultat à tirer.
+ */
+export async function isCampaignComplete(c: Campaign, client?: PoolClient): Promise<boolean> {
+  const run = async <T extends Record<string, unknown>>(sql: string, params: unknown[]) =>
+    client ? (await client.query(sql, params)).rows[0] as T : ((await query(sql, params))[0] as T);
+  if (c.max_plays) {
+    const r = await run<{ n: string }>("SELECT count(*) AS n FROM plays WHERE campaign_id = $1", [c.id]);
+    if (Number(r.n) >= c.max_plays) return true;
+  }
+  if (c.draw_mode === "pool") {
+    const r = await run<{ n: string }>(
+      "SELECT coalesce(sum(stock_remaining), 0) AS n FROM prizes WHERE campaign_id = $1 AND active",
+      [c.id],
+    );
+    if (Number(r.n) === 0) return true;
+  }
+  return false;
+}
+
+export const COMPLETE_MESSAGE = "Le jeu est terminé : toutes les participations prévues ont été jouées. Merci à toutes et à tous !";

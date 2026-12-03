@@ -1,6 +1,6 @@
 import type { PoolClient } from "pg";
 import { query, queryOne, withTransaction } from "./db";
-import { campaignState, closedMessage, getPrizes, toOutcome, wheelSegments, type Campaign } from "./campaigns";
+import { campaignState, closedMessage, COMPLETE_MESSAGE, getPrizes, isCampaignComplete, toOutcome, wheelSegments, type Campaign } from "./campaigns";
 import { pickOutcome } from "./draw";
 import { newRedemptionCode, normalizeEntryCode, sha256 } from "./codes";
 
@@ -135,17 +135,21 @@ export async function playWheel(opts: { browserToken: string; code?: string | nu
 
     // Verrouille les lots : sérialise les tirages concurrents et protège le stock
     await client.query("SELECT id FROM prizes WHERE campaign_id = $1 ORDER BY id FOR UPDATE", [campaign.id]);
+    // Fin anticipée : plafond de participations atteint ou réserve de résultats épuisée
+    if (await isCampaignComplete(campaign, client)) throw new GameError("closed", COMPLETE_MESSAGE);
     const prizes = await getPrizes(campaign.id, client);
-    const outcome = pickOutcome(prizes.map(toOutcome));
+    const outcome = pickOutcome(prizes.map(toOutcome), undefined, campaign.draw_mode);
 
     let isWin = !outcome.isLosing;
     let prizeId = outcome.id;
-    if (isWin) {
+    // Décrémente le résultat tiré : les lots, et aussi le résultat perdant en mode réserve.
+    if (isWin || campaign.draw_mode === "pool") {
       const dec = await client.query(
         "UPDATE prizes SET stock_remaining = stock_remaining - 1 WHERE id = $1 AND stock_remaining > 0 RETURNING id",
         [outcome.id],
       );
       if (dec.rowCount !== 1) {
+        if (campaign.draw_mode === "pool") throw new Error("Réserve incohérente : résultat sans exemplaire");
         // Ne devrait pas arriver (lignes verrouillées) : repli sur le résultat perdant
         isWin = false;
         prizeId = prizes.find((p) => p.is_losing)!.id;
@@ -190,8 +194,10 @@ export async function getGameStatus(browserToken: string | null) {
 
   let segments: ReturnType<typeof wheelSegments> = [];
   let lastPlay: PlayResult | null = null;
+  let complete = false;
   if (campaign) {
-    segments = wheelSegments(await getPrizes(campaign.id));
+    segments = wheelSegments(await getPrizes(campaign.id), campaign.draw_mode);
+    complete = state === "live" && (await isCampaignComplete(campaign));
     if (tokenHash) {
       const row = await queryOne<PlayRow>(
         `${PLAY_SELECT} WHERE pl.campaign_id = $1 AND pl.browser_token_hash = $2 ORDER BY pl.created_at DESC LIMIT 1`,
@@ -211,8 +217,8 @@ export async function getGameStatus(browserToken: string | null) {
     : [];
 
   return {
-    open: state === "live",
-    message: state === "live" ? null : closedMessage(state, campaign),
+    open: state === "live" && !complete,
+    message: complete ? COMPLETE_MESSAGE : state === "live" ? null : closedMessage(state, campaign),
     campaign: campaign
       ? { id: campaign.id, name: campaign.name, entryMode: campaign.entry_mode, endsAt: new Date(campaign.ends_at).toISOString() }
       : null,

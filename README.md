@@ -124,6 +124,17 @@ En option, un lien « Jouer à la roue » ou « Donner votre avis » sur `www.po
 
 ### Tirage
 
+Deux modes, au choix par campagne (Admin → campagne → Paramètres) :
+
+- **Réserve** (campagne « La Roue Poptey » : 1 000 résultats dont 280 gagnants) : chaque résultat, « Pas gagné cette fois » compris, a un nombre d’exemplaires. À chaque participation, un exemplaire restant est tiré au sort puis retiré de la réserve (tirage sans remise, équivalent à une liste mélangée à l’avance). Le jeu se ferme quand la réserve est vide ou que le plafond de participations est atteint.
+- **Poids** : probabilités fixes selon les poids, « Pas gagné cette fois » illimité (règles détaillées ci‑dessous).
+
+### Règlement en texte libre
+
+Le règlement complet se saisit dans Admin → campagne → Règlement. Les lignes « Article … » deviennent des titres, les colonnes séparées par des tabulations un tableau. `{debut}`, `{fin}`, `{validite}` et `{max_participations}` sont remplacés automatiquement. Tout texte entre crochets (`[adresse e-mail de contact]`…) est signalé et bloque l’activation. Le texte initial est dans `db/seed/reglement-la-roue-poptey.txt`.
+
+### Détails du tirage
+
 - Fait **sur le serveur** avec `crypto.randomInt` (générateur cryptographique), une seule fois ; la roue s’anime ensuite jusqu’au segment déjà fixé.
 - Pondéré par les **poids** des résultats disponibles. Les lots épuisés ou désactivés sont exclus et les probabilités sont recalculées sur les poids restants ; l’administrateur voit, pour chaque lot, la probabilité « si tout est en stock » et la probabilité actuelle.
 - Le résultat **« Pas gagné cette fois »** est obligatoire et toujours disponible : s’il ne reste plus aucun lot (ou si tous les poids sont à 0), c’est lui qui sort.

@@ -6,6 +6,7 @@ import { Flash } from "@/components/Flash";
 import { StateBadge } from "@/components/StateBadge";
 import { campaignState, getCampaign, getPrizes, missingForActivation, toOutcome, findOverlappingActive } from "@/lib/campaigns";
 import { effectiveProbabilities, isDrawable } from "@/lib/draw";
+import { RULES_VARIABLES } from "@/components/RulesText";
 import { campaignStats } from "@/lib/stats";
 import { assetUrl } from "@/lib/settings";
 import { dateToParisInput, formatDateTime } from "@/lib/time";
@@ -41,10 +42,16 @@ export default async function CampaignPage({
   const state = campaignState(c);
   const missing = missingForActivation(c, prizes);
   const outcomes = prizes.map(toOutcome);
-  const effective = effectiveProbabilities(outcomes);
-  const nominal = effectiveProbabilities(outcomes.map((o) => ({ ...o, stockRemaining: o.isLosing ? null : Math.max(1, o.stockRemaining ?? 0) })));
+  const pool = c.draw_mode === "pool";
+  const effective = effectiveProbabilities(outcomes, c.draw_mode);
+  // « Au lancement » : en mode réserve, d'après les quantités initiales ; en mode poids, si tous les lots sont en stock
+  const nominal = pool
+    ? effectiveProbabilities(outcomes.map((o, i) => ({ ...o, stockRemaining: prizes[i].stock_initial ?? 0 })), "pool")
+    : effectiveProbabilities(outcomes.map((o) => ({ ...o, stockRemaining: o.isLosing ? null : Math.max(1, o.stockRemaining ?? 0) })));
   const anyExhausted = prizes.some((p) => !p.is_losing && p.active && (p.stock_remaining ?? 0) === 0);
-  const nothingLeft = !outcomes.some((o) => isDrawable(o) && !o.isLosing);
+  const nothingLeft = !outcomes.some((o) => isDrawable(o, c.draw_mode) && !o.isLosing);
+  const poolTotal = prizes.filter((p) => p.active).reduce((sum, p) => sum + (p.stock_initial ?? 0), 0);
+  const poolLeft = prizes.filter((p) => p.active).reduce((sum, p) => sum + (p.stock_remaining ?? 0), 0);
   const awardedByPrize = new Map(stats.perPrize.map((p) => [p.id, p]));
 
   return (
@@ -128,14 +135,27 @@ export default async function CampaignPage({
 
         {/* ---------- Lots ---------- */}
         <section className="panel" id="lots">
-          <h2>Lots, stocks et poids de tirage</h2>
+          <h2>{pool ? "Résultats et quantités (mode réserve)" : "Lots, stocks et poids de tirage"}</h2>
+          {pool ? (
+            <p className="hint" style={{ marginTop: 0 }} data-testid="pool-info">
+              Mode réserve : chaque résultat, « Pas gagné cette fois » compris, existe en un nombre d’exemplaires. Chaque tirage prend au
+              hasard l’un des exemplaires restants, qui est retiré de la réserve : probabilité = exemplaires restants ÷ total restant. C’est
+              équivalent à une liste de résultats mélangée à l’avance. Les poids ne sont pas utilisés. Réserve :{" "}
+              <strong>
+                {poolLeft.toLocaleString("fr-FR")} résultat(s) restant(s) sur {poolTotal.toLocaleString("fr-FR")}
+              </strong>
+              {c.max_plays ? ` · plafond ${c.max_plays.toLocaleString("fr-FR")} participations` : ""}. Le jeu se ferme quand la réserve
+              est vide.
+            </p>
+          ) : (
           <p className="hint" style={{ marginTop: 0 }}>
             Probabilité = poids du résultat ÷ somme des poids des résultats encore disponibles. Un lot épuisé (stock 0) ou désactivé
             est exclu du tirage et les probabilités sont recalculées à partir des poids restants. Le résultat « Pas gagné cette fois »
             est toujours disponible : s’il ne reste plus aucun lot, c’est lui qui sort à 100 %.
           </p>
+          )}
           {anyExhausted && <p className="flash flash-bad">Un ou plusieurs lots sont épuisés : ils ne sortent plus et les probabilités ont été recalculées.</p>}
-          {nothingLeft && <p className="flash flash-bad">Plus aucun lot disponible : tous les tirages donnent « {prizes.find((p) => p.is_losing)?.name} ».</p>}
+          {nothingLeft && !pool && <p className="flash flash-bad">Plus aucun lot disponible : tous les tirages donnent « {prizes.find((p) => p.is_losing)?.name} ».</p>}
           {prizes.map((p) => (
             <form key={`f-${p.id}`} id={`prize-${p.id}`} action={updatePrize} />
           ))}
@@ -149,7 +169,7 @@ export default async function CampaignPage({
                   <th>Poids</th>
                   <th>Stock restant</th>
                   <th>Attribués / retirés</th>
-                  <th>Proba. si tout en stock</th>
+                  <th>{pool ? "Proba. au lancement" : "Proba. si tout en stock"}</th>
                   <th>Proba. actuelle</th>
                   <th />
                 </tr>
@@ -186,11 +206,21 @@ export default async function CampaignPage({
                         <input form={f} type="color" name="color" defaultValue={p.color} aria-label="Couleur" />
                       </td>
                       <td>
-                        <input form={f} type="number" name="weight" min={0} defaultValue={p.weight} style={{ width: 80, minHeight: 38 }} aria-label="Poids" />
+                        {pool ? (
+                          <>
+                            <input form={f} type="hidden" name="weight" value={p.weight} />
+                            <span className="hint">non utilisé</span>
+                          </>
+                        ) : (
+                          <input form={f} type="number" name="weight" min={0} defaultValue={p.weight} style={{ width: 80, minHeight: 38 }} aria-label="Poids" />
+                        )}
                       </td>
                       <td>
-                        {p.is_losing ? (
-                          "Illimité"
+                        {p.is_losing && !pool ? (
+                          <>
+                            <input form={f} type="number" name="stock_remaining" min={0} defaultValue={p.stock_remaining ?? ""} placeholder="Illimité" style={{ width: 90, minHeight: 38 }} aria-label="Exemplaires restants" />
+                            <div className="hint">vide = illimité</div>
+                          </>
                         ) : (
                           <>
                             <input form={f} type="number" name="stock_remaining" min={0} defaultValue={p.stock_remaining ?? 0} style={{ width: 80, minHeight: 38 }} aria-label="Stock restant" />
@@ -298,6 +328,20 @@ export default async function CampaignPage({
                 <input type="number" name="prize_validity_days" min={1} max={365} defaultValue={c.prize_validity_days} required />
               </label>
             </div>
+            <div className="two">
+              <label>
+                Mode de tirage
+                <select name="draw_mode" defaultValue={c.draw_mode}>
+                  <option value="pool">Réserve : nombre fixe de résultats (ex. 1 000 dont 280 gagnants)</option>
+                  <option value="weights">Poids : probabilités fixes, « Pas gagné » illimité</option>
+                </select>
+              </label>
+              <label>
+                Plafond de participations (facultatif)
+                <input type="number" name="max_plays" min={1} defaultValue={c.max_plays ?? ""} placeholder="Aucun" />
+                <span className="hint">Le jeu se ferme dès que ce nombre de tirages est atteint.</span>
+              </label>
+            </div>
             <label>
               Conditions de retrait affichées au gagnant
               <textarea name="redemption_conditions" defaultValue={c.redemption_conditions} />
@@ -311,11 +355,26 @@ export default async function CampaignPage({
         {/* ---------- Règlement ---------- */}
         <section className="panel" id="reglement">
           <h2>Règlement du jeu</h2>
-          <p className="hint" style={{ marginTop: 0 }}>
-            Les dates, le mode de participation, la liste des lots et la durée de validité sont ajoutés automatiquement au règlement.
-          </p>
           <form className="form" action={updateRules}>
             <input type="hidden" name="id" value={id} />
+            <label>
+              Règlement complet (texte libre)
+              <span className="hint">
+                S’il est rempli, ce texte est publié tel quel sur la page « Règlement du jeu ». Une ligne commençant par « Article » devient
+                un titre ; des colonnes séparées par des tabulations deviennent un tableau. Variables remplacées automatiquement :{" "}
+                {Object.entries(RULES_VARIABLES).map(([k, v]) => (
+                  <span key={k}>
+                    <code>{k}</code> ({v}){" "}
+                  </span>
+                ))}
+                . Tout texte entre crochets, par ex. [adresse e-mail de contact], est signalé comme à compléter et bloque l’activation.
+              </span>
+              <textarea name="rules_text" defaultValue={c.rules_text} style={{ minHeight: 360, fontFamily: "inherit" }} data-testid="rules-text-input" />
+            </label>
+            <p className="hint" style={{ margin: 0 }}>
+              Si le texte libre est vide, le règlement est généré à partir des champs ci-dessous (dates, mode, lots et validité ajoutés
+              automatiquement).
+            </p>
             <div className="two">
               <label>
                 Organisateur (raison sociale)

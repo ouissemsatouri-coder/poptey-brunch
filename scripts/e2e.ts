@@ -131,6 +131,51 @@ async function main() {
   browser = await chromium.launch(launchOpts);
   console.log("\nParcours :");
 
+  // 0. Campagne initiale « La Roue Poptey » : règlement en texte libre et réserve de 1 000 résultats
+  await check("Règlement « La Roue Poptey » publié, dates remplies automatiquement, tableau des lots", async () => {
+    const ctx = await phoneContext();
+    const p = await ctx.newPage();
+    await p.goto(`${BASE}/reglement`);
+    const txt = (await p.textContent('[data-testid="rules-text"]'))!;
+    assert(txt.includes("Article 1 — Organisateur") && txt.includes("938 431 814"), "organisateur");
+    assert(!txt.includes("{debut}") && /ouvre le \d{1,2} \S+ \d{4}/.test(txt), "date de début remplie");
+    assert(/1\s000ᵉ participation/.test(txt), "plafond rempli");
+    assert((await p.locator("table tr").count()) === 8, "tableau des 6 résultats + en-tête + total");
+    await p.screenshot({ path: `${OUT}/reglement.png`, fullPage: true });
+    await ctx.close();
+  });
+
+  await check("Mode réserve : 1 000 résultats dont 28 % gagnants affichés à l’admin, placeholders signalés", async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const p = await login(ctx, ADMIN);
+    const id = await campaignId();
+    await p.goto(`${BASE}/admin/campagnes/${id}`);
+    const info = (await p.textContent('[data-testid="pool-info"]'))!;
+    assert(/1\s000 résultat\(s\) restant\(s\) sur 1\s000/.test(info), `réserve affichée : ${info}`);
+    assert((await p.textContent('[data-testid="prob-Pas gagné cette fois"]'))!.trim() === "72 %", "72 % perdants");
+    assert((await p.textContent('[data-testid="prob-Une formule brunch"]'))!.trim() === "1 %", "1 % formule");
+    const missing = (await p.textContent('[data-testid="missing"]'))!;
+    assert(missing.includes("[adresse e-mail de contact]") && missing.includes("[politique de confidentialité"), "champs à compléter signalés");
+    await p.screenshot({ path: `${OUT}/admin-reserve.png`, fullPage: true });
+    await ctx.close();
+  });
+
+  await check("Mode réserve : un tirage retire un exemplaire de la réserve", async () => {
+    const ctx = await phoneContext();
+    const p = await ctx.newPage();
+    await p.goto(`${BASE}/roue`);
+    await p.click('[data-testid="spin"]');
+    await waitResult(p);
+    const [{ n }] = await q<{ n: string }>("SELECT sum(stock_remaining) AS n FROM prizes WHERE campaign_id = $1", [await campaignId()]);
+    assert(Number(n) === 999, `999 restants attendus, reçu ${n}`);
+    await ctx.close();
+  });
+
+  // Les parcours suivants pilotent les chances via les poids : passage en mode « poids »
+  // (règlement en texte libre retiré : ses champs [à compléter] bloqueraient la reprise après pause)
+  await q("UPDATE campaigns SET draw_mode = 'weights', max_plays = NULL, rules_text = ''");
+  await q("UPDATE prizes SET stock_initial = NULL, stock_remaining = NULL WHERE is_losing");
+
   // 1. Page d'accueil (QR) sur mobile
   for (const [label, vp] of [["iPhone 13 (390×664)", phone.viewport], ["Android compact (360×640)", { width: 360, height: 640 }], ["iPhone SE (375×667)", { width: 375, height: 667 }]] as const) {
     await check(`Accueil – deux actions visibles sans défilement sur ${label}`, async () => {
@@ -412,23 +457,23 @@ async function main() {
   await check("Admin – lot épuisé exclu et probabilités recalculées affichées", async () => {
     await setOdds("normal");
     const id = await campaignId();
-    await q("UPDATE prizes SET stock_remaining = 0 WHERE campaign_id = $1 AND name = 'Une brioche perdue offerte'", [id]);
+    await q("UPDATE prizes SET stock_remaining = 0 WHERE campaign_id = $1 AND name = 'Une brioche perdue'", [id]);
     await admin.goto(`${BASE}/admin/campagnes/${id}`);
-    const prob = (await admin.textContent('[data-testid="prob-Une brioche perdue offerte"]'))!.trim();
+    const prob = (await admin.textContent('[data-testid="prob-Une brioche perdue"]'))!.trim();
     assert(prob.startsWith("0"), `brioche épuisée à 0 %, reçu ${prob}`);
     assert(await admin.locator("text=ils ne sortent plus").count(), "message d'information affiché");
     await admin.screenshot({ path: `${OUT}/admin-campagne.png`, fullPage: true });
-    await q("UPDATE prizes SET stock_remaining = 5 WHERE campaign_id = $1 AND name = 'Une brioche perdue offerte'", [id]);
+    await q("UPDATE prizes SET stock_remaining = 5 WHERE campaign_id = $1 AND name = 'Une brioche perdue'", [id]);
   });
 
   await check("Admin – modifier un lot (poids, stock) et les réglages (lien Google)", async () => {
     const id = await campaignId();
     await admin.goto(`${BASE}/admin/campagnes/${id}#lots`);
-    const [{ pid }] = await q<{ pid: string }>("SELECT id AS pid FROM prizes WHERE campaign_id = $1 AND name = 'Un cookie offert'", [id]);
+    const [{ pid }] = await q<{ pid: string }>("SELECT id AS pid FROM prizes WHERE campaign_id = $1 AND name = 'Un cookie'", [id]);
     await admin.fill(`input[form="prize-${pid}"][name="weight"]`, "7");
     await admin.fill(`input[form="prize-${pid}"][name="stock_remaining"]`, "12");
     await admin.click(`button[form="prize-${pid}"]`);
-    await admin.waitForSelector('[data-testid="flash"]:has-text("Un cookie offert")');
+    await admin.waitForSelector('[data-testid="flash"]:has-text("Un cookie")');
     const [row] = await q<{ weight: number; stock_remaining: number }>("SELECT weight, stock_remaining FROM prizes WHERE id = $1", [pid]);
     assert(row.weight === 7 && row.stock_remaining === 12, `lot non mis à jour : ${JSON.stringify(row)}`);
     await admin.goto(`${BASE}/admin/reglages`);
@@ -532,7 +577,7 @@ async function main() {
       id,
     );
     assert(plays.includes("Code de retrait") && plays.split("\r\n").length > 5, "export participations");
-    assert(stocks.includes("Stock restant") && stocks.includes("Un café offert"), "export stocks");
+    assert(stocks.includes("Stock restant") && stocks.includes("Une boisson au choix"), "export stocks");
     writeFileSync(`${OUT}/export-participations.csv`, plays);
   });
 

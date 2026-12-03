@@ -18,7 +18,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
   const c = await getCampaign(id);
   if (!c) notFound();
   const [prizes, settings] = await Promise.all([getPrizes(id), getSettings()]);
-  const probs = effectiveProbabilities(prizes.map(toOutcome));
+  const probs = effectiveProbabilities(prizes.map(toOutcome), c.draw_mode);
   const weights = Object.fromEntries([...probs.entries()].map(([k, v]) => [k, v]));
   return (
     <main className="public wheel-page">
@@ -32,7 +32,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
         <span className="text-link">Jouer à la roue Poptey</span>
         <hr style={{ width: "100%", border: 0, borderTop: "2px dashed var(--line)" }} />
         <h2>La roue Poptey</h2>
-        <Wheel segments={wheelSegments(prizes)} entryMode="direct" initialPlay={null} preview={{ weights }} />
+        <Wheel segments={wheelSegments(prizes, c.draw_mode)} entryMode="direct" initialPlay={null} preview={{ weights }} />
       </div>
     </main>
   );

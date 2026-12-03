@@ -129,11 +129,21 @@ export async function updateCampaign(fd: FormData) {
     const overlap = await findOverlappingActive({ ...current, starts_at: starts, ends_at: ends });
     if (overlap) back(path, "err", `Ces dates chevauchent la campagne « ${overlap.name} ».`);
   }
+  const drawMode = str(fd, "draw_mode") === "pool" ? "pool" : "weights";
+  const maxRaw = str(fd, "max_plays", 10);
+  const maxPlays = maxRaw ? int(fd, "max_plays", 1, 10_000_000, 1000) : null;
   await query(
     `UPDATE campaigns SET name = $2, starts_at = $3, ends_at = $4, entry_mode = $5, prize_validity_days = $6,
-            redemption_conditions = $7, updated_at = now() WHERE id = $1`,
-    [id, name, starts, ends, mode, validity, str(fd, "redemption_conditions")],
+            redemption_conditions = $7, draw_mode = $8, max_plays = $9, updated_at = now() WHERE id = $1`,
+    [id, name, starts, ends, mode, validity, str(fd, "redemption_conditions"), drawMode, maxPlays],
   );
+  if (drawMode === "pool") {
+    // En mode réserve, le résultat perdant a un nombre d'exemplaires (0 par défaut s'il était illimité)
+    await query(
+      "UPDATE prizes SET stock_initial = coalesce(stock_initial, 0), stock_remaining = coalesce(stock_remaining, 0) WHERE campaign_id = $1 AND is_losing",
+      [id],
+    );
+  }
   back(path, "ok", "Paramètres enregistrés.");
 }
 
@@ -142,7 +152,8 @@ export async function updateRules(fd: FormData) {
   const id = str(fd, "id", 36);
   await query(
     `UPDATE campaigns SET organizer_name = $2, organizer_address = $3, organizer_registration = $4,
-            participation_conditions = $5, draw_terms = $6, redemption_terms = $7, rules_extra = $8, updated_at = now()
+            participation_conditions = $5, draw_terms = $6, redemption_terms = $7, rules_extra = $8, rules_text = $9,
+            updated_at = now()
       WHERE id = $1`,
     [
       id,
@@ -153,6 +164,7 @@ export async function updateRules(fd: FormData) {
       str(fd, "draw_terms"),
       str(fd, "redemption_terms"),
       str(fd, "rules_extra", 8000),
+      str(fd, "rules_text", 60000),
     ],
   );
   back(`/admin/campagnes/${id}#reglement`, "ok", "Règlement enregistré.");
@@ -242,7 +254,19 @@ export async function updatePrize(fd: FormData) {
       WHERE id = $1`,
     [id, name, str(fd, "description", 300), weight, color, active, imageId, removeImage],
   );
-  if (!prize.is_losing) {
+  if (prize.is_losing) {
+    // Résultat perdant : vide = illimité (mode poids) ; un nombre = exemplaires (mode réserve)
+    const raw = str(fd, "stock_remaining", 10);
+    if (raw === "") {
+      await query("UPDATE prizes SET stock_initial = NULL, stock_remaining = NULL WHERE id = $1", [id]);
+    } else {
+      const stock = int(fd, "stock_remaining", 0, 10_000_000, 0);
+      await query(
+        `UPDATE prizes SET stock_initial = greatest(0, coalesce(stock_initial, 0) + ($2::int - coalesce(stock_remaining, 0))), stock_remaining = $2::int WHERE id = $1`,
+        [id, stock],
+      );
+    }
+  } else {
     const stock = int(fd, "stock_remaining", 0, 100000, 0);
     // Ajuste le stock initial du même écart pour garder un historique cohérent ; jamais négatif.
     await query(

@@ -1,0 +1,45 @@
+Règlement du jeu « La Roue Poptey »
+Article 1 — Organisateur
+Le jeu « La Roue Poptey » est organisé par POPTEY CLICHY, société à responsabilité limitée au capital de 800 €, dont le siège social est situé au 2 rue des Apennins, 75017 Paris, immatriculée au RCS de Paris sous le numéro 938 431 814. Son SIRET est le 938 431 814 00012.
+
+L’organisateur peut être contacté au comptoir de Poptey Brunch, à cette même adresse (restaurant situé à l’angle du 2 rue des Apennins et du 118 avenue de Clichy, 75017 Paris), ou par e-mail à [adresse e-mail de contact].
+Article 2 — Durée et nombre de participations
+Le jeu ouvre le {debut} et se termine le {fin}, heure de Paris. Il prend fin plus tôt si la {max_participations}ᵉ participation valide est enregistrée avant cette échéance.
+
+Le règlement est accessible depuis la page du jeu. La fermeture du jeu met fin aux nouveaux tirages. Les gains déjà attribués restent utilisables jusqu’à leur date d’expiration.
+Article 3 — Accès au jeu
+Le jeu est ouvert à toute personne physique âgée de 18 ans ou plus. Il est gratuit, sans obligation d’achat et sans création de compte. Une seule participation est autorisée par navigateur sur toute la durée de la campagne.
+
+Pour participer, scannez le QR code affiché chez Poptey Brunch, sélectionnez « Jouer à la roue Poptey », puis appuyez sur « Tourner la roue ». Le résultat s’affiche à l’écran à l’issue du tirage.
+
+Laisser un avis Google est facultatif. Le lien vers la roue est accessible dès la page d’accueil. Le clic vers Google, la publication d’un avis et la note donnée n’ont aucun effet sur l’accès au jeu, le résultat du tirage ou le retrait du lot.
+Article 4 — Tirage et répartition des résultats
+Le jeu comporte une réserve de 1 000 résultats, répartis comme indiqué ci-dessous. À chaque participation valide, l’application tire au sort, au moyen d’un générateur aléatoire sécurisé, l’un des résultats encore disponibles dans la réserve. Ce résultat est enregistré puis retiré de la réserve : chaque résultat ne peut donc être attribué qu’une fois. L’animation de la roue affiche le résultat enregistré par l’application.
+Résultat	Nombre prévu	Part initiale
+Une boisson au choix parmi les boissons de la carte à 7,50 € TTC ou moins	100	10 %
+Un cookie	50	5 %
+Une brioche perdue	20	2 %
+Un bon de réduction de 10 %	100	10 %
+Une formule brunch	10	1 %
+« Pas gagné cette fois »	720	72 %
+Total	1 000	100 %
+
+Au lancement, 28 % des résultats sont gagnants. En cours de campagne, les chances du prochain tirage évoluent selon les résultats encore disponibles. Si le jeu se termine avant la {max_participations}ᵉ participation, seuls les lots effectivement tirés sont attribués.
+Article 5 — Retrait et validité des gains
+En cas de gain, l’écran affiche le lot, la date limite d’utilisation et un code unique. Le gagnant peut conserver ce code par capture d’écran et le présenter au comptoir de Poptey Brunch, 2 rue des Apennins (angle du 118 avenue de Clichy), 75017 Paris, pendant les horaires d’ouverture.
+
+Chaque gain est valable {validite} jours calendaires à compter du tirage et le code est utilisable une seule fois. La boisson, le cookie, la brioche perdue et la formule brunch peuvent être retirés gratuitement et sans achat. Les gains sont remis sous la forme annoncée et ne peuvent être convertis en espèces.
+
+Le bon de réduction de 10 % s’utilise au moment du paiement d’une addition pour une consommation sur place. La remise s’applique aux produits commandés à la carte, hors formules et produits bénéficiant déjà d’une promotion. Le bon n’est pas cumulable avec un autre bon ou une autre offre de réduction.
+Article 6 — Incident technique et fraude
+Si le résultat a déjà été enregistré, une actualisation de la page ou une interruption de connexion ne donne pas droit à un nouveau tirage. Le participant peut retrouver son résultat depuis le même navigateur tant que son identifiant de session est disponible.
+
+En cas d’incident technique, l’organisateur peut suspendre temporairement les nouveaux tirages. Si un incident empêche le retrait d’un lot pendant sa période de validité, le gagnant peut contacter l’organisateur pour convenir d’une modalité de retrait.
+
+Un gain peut être annulé en cas de fraude avérée, notamment en cas de falsification d’un code, d’automatisation des tirages ou de contournement volontaire de la limite de participation.
+Article 7 — Données personnelles
+POPTEY CLICHY utilise les informations nécessaires au fonctionnement du jeu, notamment un identifiant de session, la date et le résultat du tirage, ainsi que le code et le statut du gain lorsqu’un lot est attribué. Aucun nom, e-mail ou numéro de téléphone n’est demandé pour participer.
+
+Les durées de conservation, les modalités d’exercice des droits et les coordonnées de contact figurent dans la [politique de confidentialité de l’application]. Si un participant contacte l’organisateur, les informations qu’il communique sont utilisées pour traiter sa demande.
+Article 8 — Questions et réclamations
+Toute question concernant un tirage ou le retrait d’un lot peut être adressée à [adresse e-mail de contact] ou au comptoir de Poptey Brunch. Pour faciliter le traitement, indiquez la date de participation et, si vous l’avez conservé, le code du gain.
