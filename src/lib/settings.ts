@@ -20,7 +20,8 @@ export async function getSettings(): Promise<Settings> {
 
 /** URL publique stable encodée dans le QR code de comptoir */
 export function publicBaseUrl(): string {
-  return (process.env.PUBLIC_BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
+  // RENDER_EXTERNAL_URL : adresse fournie automatiquement par Render (déploiement de test)
+  return (process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL || "http://localhost:3000").replace(/\/+$/, "");
 }
 export function publicHomeUrl(): string {
   return `${publicBaseUrl()}/`;

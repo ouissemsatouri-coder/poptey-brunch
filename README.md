@@ -87,6 +87,17 @@ L’application est un serveur Next.js standard relié à une base PostgreSQL. E
 5. **Nom de domaine** : voir « Adresse publique sur poptey.fr » ci‑dessous. Le domaine doit correspondre à `PUBLIC_BASE_URL` et être servi en HTTPS.
 6. Connectez‑vous sur `/connexion` avec le compte administrateur, puis suivez la liste « À finaliser avant l’ouverture au public » du tableau de bord.
 
+### Version de test sur Render (gratuit, en 5 minutes)
+
+Le fichier `render.yaml` décrit tout : le site et une base PostgreSQL gratuite.
+
+1. Créez un compte sur [render.com](https://render.com) en vous connectant avec GitHub.
+2. **New › Blueprint**, autorisez l’accès au dépôt `poptey-brunch`, choisissez la branche à tester, puis **Apply**.
+3. Laissez `PUBLIC_BASE_URL` vide quand Render le demande : l’adresse `https://poptey-brunch-xxxx.onrender.com` est utilisée automatiquement.
+4. Attendez la fin du déploiement (5 à 10 minutes), puis ouvrez l’adresse sur votre téléphone. Les comptes de démonstration sont ceux du seed (voir plus haut) : changez les mots de passe dans **Admin › Équipe**.
+
+Limites de l’offre gratuite : le site se met en veille après 15 minutes sans visite (premier chargement d’environ 1 minute) et la base gratuite expire au bout de 30 jours. C’est fait pour tester, pas pour la production.
+
 > Vercel fonctionne aussi (base Neon, Supabase ou Vercel Postgres). Dans ce cas lancez `npm run db:migrate` et `npm run db:seed` depuis votre poste avec la `DATABASE_URL` de production.
 
 ## Adresse publique sur poptey.fr

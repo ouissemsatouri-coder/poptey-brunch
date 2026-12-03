@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { publicBaseUrl } from "./settings";
 import { randomToken } from "./codes";
 
 /** Jeton anonyme de navigateur : aucune donnée personnelle, sert uniquement à limiter les doublons simples. */
@@ -18,7 +19,7 @@ export async function ensurePlayerToken(): Promise<string> {
   jar.set(PLAYER_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production" && (process.env.PUBLIC_BASE_URL ?? "").startsWith("https"),
+    secure: process.env.NODE_ENV === "production" && publicBaseUrl().startsWith("https"),
     path: "/",
     maxAge: 400 * 24 * 3600,
   });

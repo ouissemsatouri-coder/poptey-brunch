@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { publicBaseUrl } from "@/lib/settings";
 import { createSession, SESSION_COOKIE, SESSION_MAX_AGE, verifyCredentials } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: (process.env.PUBLIC_BASE_URL ?? "").startsWith("https"),
+    secure: publicBaseUrl().startsWith("https"),
     path: "/",
     maxAge: SESSION_MAX_AGE,
   });
