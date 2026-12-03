@@ -1,0 +1,31 @@
+# Déploiement de test en un clic sur Render (offre gratuite).
+# Render > New > Blueprint > choisir ce dépôt. Voir README, « Version de test sur Render ».
+databases:
+  - name: poptey-db
+    plan: free
+    databaseName: poptey
+    user: poptey
+
+services:
+  - type: web
+    name: poptey-brunch
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    # Migrations puis données de démonstration (le seed ne recrée rien si des campagnes existent déjà)
+    startCommand: npm run db:migrate && npm run db:seed && npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: poptey-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      # Laissez vide pour utiliser l’adresse fournie par Render (…onrender.com).
+      # Renseignez https://jeu.poptey.fr une fois le domaine branché.
+      - key: PUBLIC_BASE_URL
+        sync: false
