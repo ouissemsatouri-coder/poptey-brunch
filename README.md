@@ -84,16 +84,30 @@ L’application est un serveur Next.js standard relié à une base PostgreSQL. E
    - `SESSION_SECRET` : 32 caractères aléatoires (`openssl rand -hex 32`)
    - `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_STAFF_EMAIL`, `SEED_STAFF_PASSWORD` : comptes initiaux
 4. **Une seule fois**, lancer les données initiales : `npm run db:seed` (depuis la console de l’hébergeur). Le seed ne recrée rien si des campagnes existent déjà.
-5. **Nom de domaine** : pointez votre domaine (ou sous‑domaine) vers le service, en HTTPS. Il doit correspondre à `PUBLIC_BASE_URL`.
+5. **Nom de domaine** : voir « Adresse publique sur poptey.fr » ci‑dessous. Le domaine doit correspondre à `PUBLIC_BASE_URL` et être servi en HTTPS.
 6. Connectez‑vous sur `/connexion` avec le compte administrateur, puis suivez la liste « À finaliser avant l’ouverture au public » du tableau de bord.
 
 > Vercel fonctionne aussi (base Neon, Supabase ou Vercel Postgres). Dans ce cas lancez `npm run db:migrate` et `npm run db:seed` depuis votre poste avec la `DATABASE_URL` de production.
+
+## Adresse publique sur poptey.fr
+
+Le site vitrine de Poptey Brunch est `www.poptey.fr`. L’application est servie **sur un sous‑domaine dédié**, recommandé : **`jeu.poptey.fr`**. Le site actuel n’est pas modifié.
+
+1. Chez l’hébergeur de l’application, ajoutez le domaine personnalisé `jeu.poptey.fr` (le certificat HTTPS est généralement automatique).
+2. Chez le gestionnaire DNS de `poptey.fr`, créez l’enregistrement indiqué par l’hébergeur, en général :
+   `jeu   CNAME   <adresse-fournie-par-l-hebergeur>.`
+3. Définissez `PUBLIC_BASE_URL=https://jeu.poptey.fr` et redémarrez l’application.
+4. Laissez « URL courte » vide dans Réglages : `jeu.poptey.fr` sera imprimé sous le QR code. Imprimez les supports seulement après cette étape.
+
+Pourquoi un sous‑domaine plutôt que `www.poptey.fr/jeu` : l’application et le site vitrine restent indépendants (hébergement, mises à jour, pannes), et l’adresse du QR code reste courte et stable. Si vous préférez un autre nom (`avis.poptey.fr`, `roue.poptey.fr`…), il suffit de l’utiliser à la place, avant d’imprimer.
+
+En option, un lien « Jouer à la roue » ou « Donner votre avis » sur `www.poptey.fr` peut pointer vers `https://jeu.poptey.fr/`.
 
 ## Où renseigner les informations de Poptey Brunch
 
 | Information | Où |
 | --- | --- |
-| **URL publique** (encodée dans le QR code) | Variable `PUBLIC_BASE_URL`. Elle ne change pas d’une campagne à l’autre : changez‑la seulement si vous changez de domaine, puis réimprimez les supports. |
+| **URL publique** (encodée dans le QR code) | Variable `PUBLIC_BASE_URL`, recommandé : `https://jeu.poptey.fr`. Elle ne change pas d’une campagne à l’autre : changez‑la seulement si vous changez de domaine, puis réimprimez les supports. |
 | **Vrai lien d’avis Google** | Admin → **Réglages** → « Lien officiel de dépôt d’avis Google ». Dans Google Business Profile : « Demander des avis » → copier le lien (`https://g.page/r/…/review`). Le seed met un lien de démonstration à remplacer. |
 | **Logo** | Admin → **Réglages** → Logo (PNG, JPEG ou WebP). Sans logo, le nom de l’établissement est affiché. Couleurs et URL courte imprimée au même endroit. |
 | **Lots** | Admin → **Campagnes** → la campagne → « Lots, stocks et poids de tirage » (nom, description, visuel, couleur, stock, poids, actif). |

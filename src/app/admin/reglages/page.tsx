@@ -58,7 +58,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           )}
           <label>
             URL courte affichée sur les supports
-            <span className="hint">Texte imprimé sous le QR code (ex. poptey.fr/avis). Laissez vide pour afficher l’adresse publique.</span>
+            <span className="hint">Texte imprimé sous le QR code (ex. jeu.poptey.fr). Laissez vide pour afficher l’adresse publique.</span>
             <input type="text" name="short_url" defaultValue={s.short_url} />
           </label>
           <p className="hint">
