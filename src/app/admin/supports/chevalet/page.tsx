@@ -67,7 +67,7 @@ function SupportFaceText({ settings, shortUrl }: { settings: Awaited<ReturnType<
     <>
       {logo ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={logo} alt={settings.establishment_name} style={{ maxHeight: "28mm", maxWidth: "90mm" }} />
+        <img src={logo} alt={settings.establishment_name} style={{ height: "36mm", maxWidth: "90mm" }} />
       ) : (
         <div className="face-name" style={{ fontSize: "13mm" }}>{settings.establishment_name}</div>
       )}

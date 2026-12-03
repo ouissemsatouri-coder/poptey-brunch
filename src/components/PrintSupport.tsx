@@ -8,7 +8,7 @@ export function SupportFace({ settings, qr, shortUrl, compact = false }: { setti
       <div className="face-brand">
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={logo} alt={settings.establishment_name} style={{ maxHeight: compact ? "26mm" : "34mm", maxWidth: "100%" }} />
+          <img src={logo} alt={settings.establishment_name} style={{ height: compact ? "30mm" : "44mm", maxWidth: "100%" }} />
         ) : (
           <div className="face-name">{settings.establishment_name}</div>
         )}

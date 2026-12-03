@@ -54,7 +54,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .home { justify-content: center; }
 .home .public-inner { gap: 18px; }
-.brand-logo { max-height: 96px; max-width: 220px; object-fit: contain; }
+.brand-logo { height: min(30vw, 130px); max-width: 260px; width: auto; object-fit: contain; }
+.brand-logo-small { height: 64px; width: auto; object-fit: contain; }
 .brand-name {
   font-size: 2rem; font-weight: 900; letter-spacing: -.02em; margin: 0;
   color: var(--brand);

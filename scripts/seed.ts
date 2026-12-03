@@ -20,6 +20,15 @@ async function main() {
     [GOOGLE_REVIEW_URL],
   );
 
+  // Logo Poptey (converti depuis le fichier Illustrator fourni) : chargé si aucun logo n'est encore défini
+  const logo = await client.query<{ logo_asset_id: string | null }>("SELECT logo_asset_id FROM settings WHERE id = 1");
+  if (!logo.rows[0]?.logo_asset_id) {
+    const data = readFileSync(join(process.cwd(), "public", "brand", "logo-poptey.webp"));
+    const a = await client.query<{ id: string }>("INSERT INTO assets (mime, data) VALUES ('image/webp', $1) RETURNING id", [data]);
+    await client.query("UPDATE settings SET logo_asset_id = $1 WHERE id = 1", [a.rows[0].id]);
+    console.log("Logo Poptey chargé.");
+  }
+
   const accounts = [
     { email: process.env.SEED_ADMIN_EMAIL ?? "admin@poptey.local", password: process.env.SEED_ADMIN_PASSWORD ?? "PopteyAdmin2026!", name: "Admin Poptey", role: "admin" },
     { email: process.env.SEED_STAFF_EMAIL ?? "equipe@poptey.local", password: process.env.SEED_STAFF_PASSWORD ?? "PopteyEquipe2026!", name: "Équipe comptoir", role: "staff" },

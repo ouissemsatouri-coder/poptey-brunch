@@ -183,7 +183,12 @@ async function main() {
       const p = await ctx.newPage();
       await p.goto(`${BASE}/`);
       const texts = await p.locator("main .public-inner > *").allTextContents();
-      assert(texts[0].includes("Poptey"), "le nom (ou logo) doit venir en premier");
+      const firstAlt = await p.locator("main .public-inner > *").first().getAttribute("alt");
+      assert((firstAlt ?? texts[0]).includes("Poptey"), "le logo (ou le nom) doit venir en premier");
+      if (firstAlt) {
+        const ok = await p.locator("img.brand-logo").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0);
+        assert(ok, "le logo se charge");
+      }
       assert(texts[1] === "Comment s’est passée votre visite chez Poptey\u00A0?", `titre attendu, reçu « ${texts[1]} »`);
       assert(texts[2].includes("Donner mon avis sur Google"), "bouton Google en 3e");
       assert(texts[3] === "Jouer à la roue Poptey", "lien roue juste dessous");

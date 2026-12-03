@@ -5,6 +5,7 @@ import { getPlayerToken } from "@/lib/player";
 import { winQrSvg } from "@/lib/winqr";
 import { Wheel } from "@/components/Wheel";
 import { WinCard } from "@/components/WinCard";
+import { Brand } from "@/components/Brand";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Roue Poptey" };
@@ -23,11 +24,11 @@ export default async function WheelPage() {
   return (
     <main className="public wheel-page">
       <div className="public-inner">
-        <p style={{ margin: 0 }}>
-          <Link className="small-link" href="/">
-            ← {settings.establishment_name}
+        <div>
+          <Link href="/" aria-label={`Retour à l’accueil ${settings.establishment_name}`} style={{ display: "inline-block" }}>
+            <Brand settings={settings} small as="div" />
           </Link>
-        </p>
+        </div>
         <h1>La roue Poptey</h1>
         {status.open && status.campaign ? (
           <>
