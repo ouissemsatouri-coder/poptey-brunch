@@ -1,4 +1,4 @@
-/* Données de démonstration : réglages, comptes admin/personnel, campagne active avec lots modifiables. */
+/* Données initiales (organisateur : POPTEY CLICHY, source societe.com / RNE, vérifié le 03/12/2026) et lots de démonstration : réglages, comptes admin/personnel, campagne active avec lots modifiables. */
 import { Client } from "pg";
 import bcrypt from "bcryptjs";
 
@@ -45,10 +45,10 @@ async function main() {
     [
       "Roue Poptey (démo)",
       "Lot à retirer au comptoir de Poptey Brunch, sur présentation de ce code ou du QR code, avant la date indiquée. Une boisson ou un produit offert par gain, non échangeable, non remboursable, non cumulable.",
-      "[DÉMO] Poptey Brunch SAS",
-      "[DÉMO] 1 rue de l’Exemple, 75000 Paris",
-      "[DÉMO] RCS Paris 000 000 000",
-      "Jeu gratuit et sans obligation d’achat, ouvert à toute personne physique se rendant chez Poptey Brunch ou accédant à la page du jeu. Les mineurs participent sous la responsabilité de leur représentant légal. La participation est indépendante du dépôt d’un avis en ligne et de son contenu.",
+      "POPTEY CLICHY, SARL au capital de 800 €, représentée par son gérant, Ouissem Satouri",
+      "Siège social : 2 rue des Apennins, 75017 Paris. Établissement : Poptey Brunch, 118 avenue de Clichy, 75017 Paris",
+      "RCS Paris 938 431 814 – SIRET 938 431 814 00012 – TVA FR46938431814",
+      "Jeu gratuit et sans obligation d’achat, ouvert à toute personne physique se rendant chez Poptey Brunch (118 avenue de Clichy, 75017 Paris) ou accédant à la page du jeu. Les mineurs participent sous la responsabilité de leur représentant légal. La participation est indépendante du dépôt d’un avis en ligne et de son contenu.",
       "Chaque participation donne lieu à un tirage instantané réalisé par le serveur. Les chances de gain dépendent des poids attribués à chaque lot et des stocks restants.",
       "Les lots sont à retirer exclusivement au comptoir de Poptey Brunch, aux heures d’ouverture, sur présentation du code de retrait. Aucun envoi postal.",
     ],
