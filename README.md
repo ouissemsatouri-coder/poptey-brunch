@@ -108,7 +108,7 @@ En option, un lien « Jouer à la roue » ou « Donner votre avis » sur `www.po
 | Information | Où |
 | --- | --- |
 | **URL publique** (encodée dans le QR code) | Variable `PUBLIC_BASE_URL`, recommandé : `https://jeu.poptey.fr`. Elle ne change pas d’une campagne à l’autre : changez‑la seulement si vous changez de domaine, puis réimprimez les supports. |
-| **Vrai lien d’avis Google** | Admin → **Réglages** → « Lien officiel de dépôt d’avis Google ». Dans Google Business Profile : « Demander des avis » → copier le lien (`https://g.page/r/…/review`). Le seed met un lien de démonstration à remplacer. |
+| **Lien d’avis Google** | Prérempli par le seed avec le lien officiel de la fiche « Poptey brunch » (118 Av. de Clichy, 75017 Paris) : `https://search.google.com/local/writereview?placeid=ChIJ04oWe6Bv5kcRd-3b72Exftc`. Modifiable dans Admin → **Réglages**. Alternative : le lien court de Google Business Profile (« Demander des avis », `https://g.page/r/…/review`). |
 | **Logo** | Admin → **Réglages** → Logo (PNG, JPEG ou WebP). Sans logo, le nom de l’établissement est affiché. Couleurs et URL courte imprimée au même endroit. |
 | **Lots** | Admin → **Campagnes** → la campagne → « Lots, stocks et poids de tirage » (nom, description, visuel, couleur, stock, poids, actif). |
 | **Règlement** | Admin → **Campagnes** → la campagne → « Règlement du jeu » (organisateur, adresse, SIRET/RCS, conditions de participation, tirage, retrait). Dates, mode, lots et durée de validité sont ajoutés automatiquement. Les champs manquants sont listés et bloquent l’activation. |

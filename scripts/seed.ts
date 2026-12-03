@@ -2,7 +2,9 @@
 import { Client } from "pg";
 import bcrypt from "bcryptjs";
 
-const DEMO_GOOGLE_URL = "https://g.page/r/DEMO-REMPLACER-PAR-LE-LIEN-POPTEY/review";
+// Lien officiel de dépôt d'avis de la fiche Google « Poptey brunch » (118 Av. de Clichy, 75017 Paris),
+// construit à partir de son identifiant de lieu (Place ID). Modifiable dans Admin → Réglages.
+const GOOGLE_REVIEW_URL = "https://search.google.com/local/writereview?placeid=ChIJ04oWe6Bv5kcRd-3b72Exftc";
 
 async function main() {
   const client = new Client({
@@ -13,7 +15,7 @@ async function main() {
 
   await client.query(
     `UPDATE settings SET google_review_url = $1 WHERE id = 1 AND google_review_url = ''`,
-    [DEMO_GOOGLE_URL],
+    [GOOGLE_REVIEW_URL],
   );
 
   const accounts = [
