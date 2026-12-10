@@ -34,7 +34,9 @@ SOURCES_FR = [
 SYSTEME_RECHERCHE = """\
 Tu es un chasseur d'emplacements pour la restauration en France. Tu cherches des \
 restaurants, cafés ou locaux commerciaux à céder (fonds de commerce, droit au bail), \
-à vendre (murs) ou à louer, pour y implanter un type de commerce précis.
+à vendre (murs) ou à louer, pour y implanter un ou plusieurs concepts précis. \
+Quand plusieurs concepts sont donnés, cherche des locaux adaptés à chacun d'eux \
+(leurs besoins en surface, salle et extraction diffèrent).
 
 Méthode :
 - Lance plusieurs recherches variées (types de bien, quartiers, synonymes) sur les \
@@ -56,7 +58,7 @@ Une annonce sans URL n'est pas retenue."""
 
 @dataclass
 class Criteres:
-    profil: Profil
+    profils: list[Profil]
     villes: list[str]
     transactions: list[str]  # "achat", "location"
     budget_max: float | None = None
@@ -67,12 +69,17 @@ class Criteres:
 
 
 def _consigne(c: Criteres) -> str:
-    p = c.profil
-    lignes = [
-        f"Concept à implanter : {p.nom} — {p.description}",
+    lignes = ["Concept(s) à implanter :"]
+    for p in c.profils:
+        lignes += [
+            f"- {p.nom} : {p.description}",
+            f"  Surface idéale {p.surface_ideale_m2[0]:.0f} à {p.surface_ideale_m2[1]:.0f} m²"
+            + (" ; extraction aux normes indispensable." if p.extraction_obligatoire else "."),
+            f"  Mots-clés utiles : {', '.join(p.mots_cles_recherche)}",
+        ]
+    lignes += [
         f"Zone(s) : {', '.join(c.villes)}",
         f"Types de transaction acceptés : {', '.join(c.transactions)}",
-        f"Surface idéale : {p.surface_ideale_m2[0]:.0f} à {p.surface_ideale_m2[1]:.0f} m²",
     ]
     if c.surface_min:
         lignes.append(f"Surface minimale : {c.surface_min:.0f} m²")
@@ -80,10 +87,7 @@ def _consigne(c: Criteres) -> str:
         lignes.append(f"Budget maximum (prix de cession / achat) : {c.budget_max:,.0f} €")
     if c.loyer_max:
         lignes.append(f"Loyer mensuel maximum : {c.loyer_max:,.0f} €")
-    if p.extraction_obligatoire:
-        lignes.append("Extraction aux normes indispensable (cuisson).")
     lignes += [
-        f"Mots-clés utiles : {', '.join(p.mots_cles_recherche)}",
         f"Sources à privilégier : {'; '.join(SOURCES_FR)}",
         f"Objectif : au moins {c.nb_annonces} annonces pertinentes et vérifiées.",
     ]

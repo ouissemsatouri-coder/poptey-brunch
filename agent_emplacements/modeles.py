@@ -28,7 +28,7 @@ class Annonce(BaseModel):
         default_factory=list,
         description=(
             "Atouts d'emplacement cités dans l'annonce, parmi : bureaux, metro_tram, gare, "
-            "ecoles_universite, centre_ville, zone_commerciale, touristique, rue_pietonne, "
+            "ecoles_universite, centre_ville, axe_passant (artère très fréquentée), zone_commerciale, touristique, rue_pietonne, "
             "residentiel, angle_de_rue, vitrine"
         ),
     )

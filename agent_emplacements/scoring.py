@@ -11,6 +11,7 @@ from .profils import Profil
 @dataclass
 class AnnonceNotee:
     annonce: Annonce
+    profil_cle: str
     score: float  # 0-100
     detail: dict[str, float]  # critère -> note 0-1
     eliminatoire: str | None = None
@@ -93,7 +94,7 @@ def noter(annonce: Annonce, profil: Profil, budget_max: float | None = None) -> 
     if eliminatoire:
         score *= 0.3
 
-    return AnnonceNotee(annonce, round(score, 1), detail, eliminatoire)
+    return AnnonceNotee(annonce, profil.cle, round(score, 1), detail, eliminatoire)
 
 
 def classer(
@@ -107,3 +108,24 @@ def classer(
             vues.add(cle)
             uniques.append(a)
     return sorted((noter(a, profil, budget_max) for a in uniques), key=lambda n: n.score, reverse=True)
+
+
+@dataclass
+class Comparaison:
+    annonce: Annonce
+    notes: dict[str, AnnonceNotee]  # clé de profil -> note
+
+    @property
+    def meilleur(self) -> AnnonceNotee:
+        return max(self.notes.values(), key=lambda n: n.score)
+
+
+def comparer(
+    annonces: list[Annonce], profils: list[Profil], budget_max: float | None = None
+) -> list[Comparaison]:
+    """Note chaque annonce pour chaque concept et classe par meilleur score."""
+    uniques = [n.annonce for n in classer(annonces, profils[0], budget_max)]
+    comps = [
+        Comparaison(a, {p.cle: noter(a, p, budget_max) for p in profils}) for a in uniques
+    ]
+    return sorted(comps, key=lambda c: c.meilleur.score, reverse=True)

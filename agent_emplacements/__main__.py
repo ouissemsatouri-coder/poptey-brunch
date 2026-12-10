@@ -1,4 +1,4 @@
-"""CLI : python -m agent_emplacements --profil brunch_cafe --ville Lyon"""
+"""CLI : python -m agent_emplacements --ville Lyon  (compare Poptey Brunch et Master Poulet)"""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from .agent import Criteres, extraire, rechercher
 from .modeles import Annonce
 from .profils import PROFILS
 from .rapport import ecrire_csv, ecrire_markdown
-from .scoring import classer
+from .scoring import comparer
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -23,8 +23,8 @@ def main(argv: list[str] | None = None) -> int:
         prog="agent_emplacements",
         description="Trouve et classe des restaurants à vendre ou à louer en France.",
     )
-    p.add_argument("--profil", choices=sorted(PROFILS), required=True,
-                   help="Type de commerce à implanter")
+    p.add_argument("--profil", choices=sorted(PROFILS), action="append",
+                   help="Concept(s) à implanter (répétable). Par défaut : tous, comparés.")
     p.add_argument("--ville", action="append", required=True,
                    help="Ville ou arrondissement (répétable : --ville 'Paris 11e' --ville 'Paris 3e')")
     p.add_argument("--transaction", choices=["achat", "location"], action="append",
@@ -40,7 +40,7 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
 
     criteres = Criteres(
-        profil=PROFILS[args.profil],
+        profils=[PROFILS[k] for k in (args.profil or PROFILS)],
         villes=args.ville,
         transactions=args.transaction or ["achat", "location"],
         budget_max=args.budget_max,
@@ -52,13 +52,14 @@ def main(argv: list[str] | None = None) -> int:
 
     args.sortie.mkdir(parents=True, exist_ok=True)
     slug = re.sub(r"[^a-z0-9]+", "-", "-".join(args.ville).lower()).strip("-")
-    base = args.sortie / f"{datetime.now():%Y%m%d-%H%M}_{args.profil}_{slug}"
+    concepts = "-".join(p.cle for p in criteres.profils)
+    base = args.sortie / f"{datetime.now():%Y%m%d-%H%M}_{concepts}_{slug}"
 
     if args.depuis_json:
         annonces = [Annonce.model_validate(d) for d in json.loads(args.depuis_json.read_text())]
     else:
         client = anthropic.Anthropic()
-        print(f"🔎 Recherche ({criteres.profil.nom}, {', '.join(args.ville)})…", file=sys.stderr)
+        print(f"🔎 Recherche ({' / '.join(p.nom for p in criteres.profils)}, {', '.join(args.ville)})…", file=sys.stderr)
         notes = rechercher(client, criteres)
         base.with_suffix(".notes.md").write_text(notes, encoding="utf-8")
         print("🧾 Extraction des annonces…", file=sys.stderr)
@@ -68,16 +69,19 @@ def main(argv: list[str] | None = None) -> int:
             encoding="utf-8",
         )
 
-    notees = classer(annonces, criteres.profil, criteres.budget_max)
-    if not notees:
+    comps = comparer(annonces, criteres.profils, criteres.budget_max)
+    if not comps:
         print("Aucune annonce exploitable trouvée.", file=sys.stderr)
         return 1
-    ecrire_markdown(notees, criteres, base.with_suffix(".md"))
-    ecrire_csv(notees, base.with_suffix(".csv"))
+    ecrire_markdown(comps, criteres, base.with_suffix(".md"))
+    ecrire_csv(comps, criteres, base.with_suffix(".csv"))
 
-    print(f"\n🏆 Top {min(5, len(notees))} :")
-    for i, n in enumerate(notees[:5], 1):
-        print(f"  {i}. [{n.score:.0f}] {n.annonce.titre} — {n.annonce.ville}\n     {n.annonce.url}")
+    for p in criteres.profils:
+        top = sorted(comps, key=lambda x: x.notes[p.cle].score, reverse=True)[:3]
+        print(f"\n🏆 Top {len(top)} {p.nom} :")
+        for i, comp in enumerate(top, 1):
+            a = comp.annonce
+            print(f"  {i}. [{comp.notes[p.cle].score:.0f}] {a.titre} — {a.ville}\n     {a.url}")
     print(f"\nRapport : {base.with_suffix('.md')}\nCSV     : {base.with_suffix('.csv')}")
     return 0
 

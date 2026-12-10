@@ -23,71 +23,79 @@ class Profil:
 
 
 PROFILS: dict[str, Profil] = {
-    "brunch_cafe": Profil(
-        cle="brunch_cafe",
-        nom="Brunch / Café",
+    "poptey_brunch": Profil(
+        cle="poptey_brunch",
+        nom="Poptey Brunch",
         description=(
-            "Coffee shop ou brunch : flux piéton matin et midi, clientèle bureaux/étudiants, "
-            "terrasse très recherchée, cuisine légère (extraction souhaitable mais pas indispensable)."
+            "Restaurant de brunch avec salle assise, ouvert matin et midi (et week-end) : "
+            "clientèle bureaux, étudiants et familles le week-end, terrasse très recherchée, "
+            "cuisine légère (extraction souhaitable mais pas indispensable)."
         ),
-        surface_ideale_m2=(50, 150),
+        surface_ideale_m2=(60, 160),
         loyer_max_m2_mois=60,
         poids={
             "emplacement": 0.30,
             "terrasse": 0.20,
             "surface": 0.15,
             "loyer": 0.15,
-            "extraction": 0.05,
             "prix": 0.10,
+            "extraction": 0.05,
             "completude": 0.05,
         },
         atouts_emplacement={
             "bureaux": 1.0,
             "rue_pietonne": 0.9,
             "centre_ville": 0.8,
-            "ecoles_universite": 0.7,
-            "metro_tram": 0.7,
+            "residentiel": 0.6,  # familles le week-end
+            "ecoles_universite": 0.6,
+            "metro_tram": 0.6,
             "touristique": 0.6,
             "vitrine": 0.5,
             "angle_de_rue": 0.5,
-            "residentiel": 0.4,
-            "gare": 0.4,
+            "axe_passant": 0.5,
+            "gare": 0.3,
             "zone_commerciale": 0.2,
         },
-        mots_cles_recherche=["café", "salon de thé", "brunch", "coffee shop", "restaurant"],
+        mots_cles_recherche=["café", "salon de thé", "brunch", "coffee shop", "restaurant", "crêperie"],
     ),
-    "restauration_rapide": Profil(
-        cle="restauration_rapide",
-        nom="Restauration rapide",
+    "master_poulet": Profil(
+        cle="master_poulet",
+        nom="Master Poulet (franchise)",
         description=(
-            "Snacking, burger, tacos, sandwicherie : très fort flux, proximité transports, "
-            "écoles et gares, extraction indispensable pour la cuisson."
+            "Franchise de poulet (restauration rapide) sans salle : vente à emporter et "
+            "livraison, implantée sur des axes à très fort passage (centre-ville, rues "
+            "commerçantes, gares, pôles étudiants). Petit local avec vitrine, extraction "
+            "indispensable pour la friture, ouverture tard le soir."
         ),
-        surface_ideale_m2=(40, 120),
-        loyer_max_m2_mois=70,
+        surface_ideale_m2=(30, 90),
+        loyer_max_m2_mois=90,  # petites surfaces n°1 : loyer au m² plus élevé accepté
         poids={
-            "emplacement": 0.35,
-            "extraction": 0.20,
-            "loyer": 0.15,
+            "emplacement": 0.40,
+            "extraction": 0.25,
+            "loyer": 0.12,
             "surface": 0.10,
-            "prix": 0.10,
-            "terrasse": 0.05,
+            "prix": 0.08,
             "completude": 0.05,
+            "terrasse": 0.0,  # pas de salle : la terrasse n'apporte rien
         },
         atouts_emplacement={
+            "axe_passant": 1.0,
             "metro_tram": 1.0,
             "gare": 1.0,
             "ecoles_universite": 0.9,
-            "centre_ville": 0.8,
-            "zone_commerciale": 0.7,
-            "angle_de_rue": 0.6,
-            "bureaux": 0.6,
-            "vitrine": 0.5,
-            "rue_pietonne": 0.5,
+            "centre_ville": 0.9,
+            "rue_pietonne": 0.8,
+            "vitrine": 0.7,
+            "angle_de_rue": 0.7,
+            "zone_commerciale": 0.6,
             "touristique": 0.5,
-            "residentiel": 0.3,
+            "residentiel": 0.4,  # zone de livraison
+            "bureaux": 0.4,
         },
         extraction_obligatoire=True,
-        mots_cles_recherche=["restauration rapide", "snack", "fast food", "restaurant", "pizzeria"],
+        mots_cles_recherche=[
+            "restauration rapide", "snack", "fast food", "kebab", "sandwicherie",
+            "pizzeria", "local avec extraction", "droit au bail",
+        ],
     ),
 }
